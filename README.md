@@ -141,6 +141,29 @@ export default async function Page({ params }) {
 - `resolveAgilityAlternates()` finds each locale's URL for a page from each locale's flat sitemap, for the `alternates` option.
 - **Dynamic pages:** pass the item (`dynamicPageItem`, with its own `seo` and `geo`). Its `geo.schemaType`, `seo.robots` and each `geo.ai` property are its own, else the dynamic page's (the dynamic page's values are the defaults for all its items). Its title (pass `title` and `sitemap`; the dynamic page's title is never used), canonical URL, share image, description, `geo.summary` and `geo.structuredData` are its own only: the dynamic page's describe the listing page, so they aren't applied to its items. An item with no summary is described by its `seo.metaDescription`. The rule is implemented once, in `@agility/geo`.
 
+## Naming the app: `AGILITY_SOURCE`
+
+Set `AGILITY_SOURCE` to say which app is calling the Fetch API, so usage can be reported by where it comes from:
+
+```
+AGILITY_SOURCE=prod-website
+```
+
+Use a different value per deployment (`prod-website`, `staging-website`, `preview`). The helpers in this package send it on every request as the `Agility-Source` header. It must be at most 64 characters of letters, digits, spaces and `_ . : / -`; anything else is ignored with one console warning. When it is not set, no header is sent. It is a label, not a credential, and it doesn't change what the API returns or how responses are cached.
+
+For a client you create yourself with `@agility/content-fetch`:
+
+```ts
+import agility from "@agility/content-fetch"
+import { agilityConfig, getAgilitySourceHeaders } from "@agility/nextjs"
+
+const api = agility.getApi({
+	guid: agilityConfig.guid,
+	apiKey: agilityConfig.fetchAPIKey,
+	headers: getAgilitySourceHeaders(agilityConfig.source),
+})
+```
+
 ## Releasing
 
 Publishing runs in GitHub Actions (`.github/workflows/npm-publish.yml`) with npm Trusted Publishing, so no npm token is stored anywhere:
