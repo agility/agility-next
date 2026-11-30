@@ -9,6 +9,14 @@ if the tagged version has no section here.
 
 ## [Unreleased]
 
+### Added
+- `AGILITY_SOURCE` (`agilityConfig.source`): names the app that makes the Fetch API requests, such
+  as `prod-website` or `staging-website`. When it is set, the page, sitemap and path helpers send it
+  as the `Agility-Source` request header, so API usage can be reported by where it comes from. At
+  most 64 characters of letters, digits, spaces and `_ . : / -`; an invalid value is ignored with one
+  console warning. Unset sends no header. `getAgilitySourceHeaders()` and `isValidAgilitySource()`
+  are exported for clients you create yourself.
+
 ## [16.2.1] - 2026-11-20
 
 ### Fixed

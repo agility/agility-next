@@ -4,6 +4,7 @@ import { AgilityGetStaticPropsContext, AgilitySitemapNode, IGetDynamicPageURLPro
 
 //Agility API stuff
 import { agilityConfig } from "./config";
+import { getAgilitySourceHeaders } from "./source";
 import { AgilityPageProps } from "./types";
 import * as agilityRestAPI from "@agility/content-fetch";
 import { Page } from "@agility/content-fetch";
@@ -72,6 +73,7 @@ const getAgilityPageProps = async ({
 			: agilityConfig.fetchAPIKey,
 		isPreview,
 		debug: agilityConfig.debug,
+		headers: getAgilitySourceHeaders(agilityConfig.source),
 	});
 
 
@@ -302,6 +304,7 @@ const getAgilityPaths = async ({
 		apiKey: isPreview ? agilityConfig.previewAPIKey : agilityConfig.fetchAPIKey,
 		isPreview,
 		debug: agilityConfig.debug,
+		headers: getAgilitySourceHeaders(agilityConfig.source),
 	});
 
 	let paths: string[] = [];
@@ -435,6 +438,7 @@ const getDynamicPageURL = async ({ contentID, preview, slug, locale }: IGetDynam
 		apiKey: isPreview ? agilityConfig.previewAPIKey : agilityConfig.fetchAPIKey,
 		isPreview,
 		debug: agilityConfig.debug,
+		headers: getAgilitySourceHeaders(agilityConfig.source),
 	});
 
 
