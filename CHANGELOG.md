@@ -9,6 +9,8 @@ if the tagged version has no section here.
 
 ## [Unreleased]
 
+## [16.3.0-beta.0] - 2026-11-30
+
 ### Added
 - `AGILITY_SOURCE` (`agilityConfig.source`): names the app that makes the Fetch API requests, such
   as `prod-website` or `staging-website`. When it is set, the page, sitemap and path helpers send it
