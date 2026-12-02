@@ -1,6 +1,6 @@
 {
 	"name": "@agility/nextjs",
-	"version": "16.2.1",
+	"version": "16.2.2",
 	"description": "Agility CMS support for NextJS 16 and Next Image",
 	"repository": {
 		"type": "git",
@@ -15,7 +15,7 @@
 		"clean": "git clean -Xf",
 		"build": "tsc && shx mv ./dist/* ./ && shx rm -rf ./dist",
 		"prepare": "npm run build",
-		"test": "tsc --outDir .test-build && node --test test/geo.test.mjs test/agilitypic.test.mjs",
+		"test": "tsc --outDir .test-build && node --test test/geo.test.mjs test/agilitypic.test.mjs test/sitemap-read.test.mjs",
 		"typecheck": "tsc --noEmit"
 	},
 	"keywords": [

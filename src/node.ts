@@ -15,6 +15,36 @@ const channelName = agilityConfig.channelName;
 const isDevelopmentMode = process.env.NODE_ENV === "development";
 let cacheDuration = agilityConfig.defaultCacheDuration
 
+/**
+ * Concurrent reads of the same flat sitemap share one request.
+ *
+ * Every page render, path list and dynamic-URL lookup reads the whole flat sitemap. Before,
+ * N concurrent requests each downloaded and parsed it, so a large sitemap (10 MB+) was held N
+ * times at once. Now callers that arrive while a read is in flight wait for that read.
+ *
+ * Only in-flight reads are shared: the entry is removed as soon as the read settles, so the
+ * next request reads again through the client's fetchConfig (cache tags and revalidate), and
+ * revalidateTag(`agility-sitemap-flat-<locale>`) works as before. Nothing here outlives a read.
+ *
+ * The shared object is only read inside this module. Anything handed to calling code (the
+ * returned sitemapNode, the sitemap passed to onSitemapRetrieved) is a copy, as before.
+ */
+const sitemapReads = new Map<string, Promise<any>>()
+
+const getSitemapFlatShared = (agilityRestClient: any, languageCode: string): Promise<any> => {
+	const config = agilityRestClient.config
+	const key = JSON.stringify([config.guid, !!config.isPreview, config.baseUrl, channelName, languageCode, config.fetchConfig])
+	let read = sitemapReads.get(key)
+	if (!read) {
+		read = agilityRestClient.getSitemapFlat({ channelName, languageCode })
+		const forget = () => { if (sitemapReads.get(key) === read) sitemapReads.delete(key) }
+		read.then(forget, forget)
+		sitemapReads.set(key, read)
+	}
+	return read
+}
+
+const copy = <T,>(value: T): T => (value === null || value === undefined ? value : structuredClone(value))
 
 
 const getAgilityPageProps = async ({
@@ -91,7 +121,7 @@ const getAgilityPageProps = async ({
 
 
 	//get the cached sitemap
-	const sitemap = await agilityRestClient.getSitemapFlat({ channelName, languageCode });
+	const sitemap = await getSitemapFlatShared(agilityRestClient, languageCode);
 
 
 	let notFound = false;
@@ -104,7 +134,8 @@ const getAgilityPageProps = async ({
 	}
 
 	if (apiOptions && apiOptions.onSitemapRetrieved) {
-		apiOptions.onSitemapRetrieved({ sitemap, isPreview, isDevelopmentMode });
+		//a copy: the callback may change it, and the sitemap object is shared with concurrent requests
+		apiOptions.onSitemapRetrieved({ sitemap: copy(sitemap), isPreview, isDevelopmentMode });
 	}
 
 	let pageInSitemap: AgilitySitemapNode | null = null;
@@ -115,10 +146,10 @@ const getAgilityPageProps = async ({
 		if (path === "/") {
 			//home page
 			let firstPagePathInSitemap = Object.keys(sitemap)[0];
-			pageInSitemap = sitemap[firstPagePathInSitemap];
+			pageInSitemap = copy(sitemap[firstPagePathInSitemap]);
 		} else {
 			//all other pages
-			pageInSitemap = sitemap[path];
+			pageInSitemap = copy(sitemap[path]);
 		}
 	}
 
@@ -327,10 +358,7 @@ const getAgilityPaths = async ({
 		}
 
 		console.log("AgilityCMS => `getAgilityPaths` *** USING REST API ***");
-		let sitemapFlat = await agilityRestClient.getSitemapFlat({
-			channelName,
-			languageCode,
-		});
+		let sitemapFlat = await getSitemapFlatShared(agilityRestClient, languageCode);
 
 		if (!sitemapFlat) {
 			console.warn(
@@ -452,10 +480,7 @@ const getDynamicPageURL = async ({ contentID, preview, slug, locale }: IGetDynam
 		}
 	}
 
-	const sitemapFlat = await agilityRestClient.getSitemapFlat({
-		channelName,
-		languageCode,
-	});
+	const sitemapFlat = await getSitemapFlatShared(agilityRestClient, languageCode);
 
 	const dynamicPaths = Object.keys(sitemapFlat).filter((s) => {
 		if (sitemapFlat[s].contentID == contentID) {
