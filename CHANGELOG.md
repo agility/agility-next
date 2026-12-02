@@ -9,6 +9,21 @@ if the tagged version has no section here.
 
 ## [Unreleased]
 
+## [16.2.2] - 2026-12-02
+
+### Fixed
+- Concurrent requests no longer each download the whole flat sitemap. `getAgilityPageProps`,
+  `getAgilityPaths` and `getDynamicPageURL` read the full sitemap on every call, so N requests
+  arriving together downloaded and parsed it N times and held N copies in memory: on a large
+  site (a 13.5 MB sitemap) that ran servers out of memory under load. Requests that arrive while
+  a read is in flight now share it.
+  - Only in-flight reads are shared. Nothing is kept once a read settles, so the next request
+    reads again through the same fetch cache options (`agility-sitemap-flat-<locale>` tag and
+    `AGILITY_FETCH_CACHE_DURATION`), and `revalidateTag` works as before.
+  - Live and preview, each locale and each instance are separate reads.
+  - Results are unchanged: the returned `sitemapNode` and the sitemap passed to
+    `onSitemapRetrieved` are each caller's own copy, as before.
+
 ## [16.2.1] - 2026-11-20
 
 ### Fixed
