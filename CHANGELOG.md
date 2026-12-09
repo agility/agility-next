@@ -9,6 +9,8 @@ if the tagged version has no section here.
 
 ## [Unreleased]
 
+## [16.3.0-beta.1] - 2026-12-09
+
 ### Added
 - Preview response headers. `applyPreviewHeaders(response)` sets `X-Robots-Tag: noindex, nofollow`,
   `Referrer-Policy: no-referrer` and `Cache-Control: private, no-store` on a `Response`,
