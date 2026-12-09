@@ -141,31 +141,32 @@ export default async function Page({ params }) {
 - `resolveAgilityAlternates()` finds each locale's URL for a page from each locale's flat sitemap, for the `alternates` option.
 - **Dynamic pages:** pass the item (`dynamicPageItem`, with its own `seo` and `geo`). Its `geo.schemaType`, `seo.robots` and each `geo.ai` property are its own, else the dynamic page's (the dynamic page's values are the defaults for all its items). Its title (pass `title` and `sitemap`; the dynamic page's title is never used), canonical URL, share image, description, `geo.summary` and `geo.structuredData` are its own only: the dynamic page's describe the listing page, so they aren't applied to its items. An item with no summary is described by its `seo.metaDescription`. The rule is implemented once, in `@agility/geo`.
 
-## Preview responses: `noindex` and `no-referrer`
+## Preview responses: `noindex`, `no-referrer`, `private`
 
-A preview (draft mode) page shows unpublished content, and the link that opened it may carry a preview key. Send these two headers on every preview response, so preview pages stay out of search engines and the page's URL isn't passed to other sites in the `Referer` header:
+A preview (draft mode) page shows unpublished content, and the link that opened it may carry a preview key. Send these headers on every preview response, so preview pages stay out of search engines, the page's URL isn't passed to other sites in the `Referer` header, and shared caches don't store them:
 
 ```
 X-Robots-Tag: noindex, nofollow
 Referrer-Policy: no-referrer
+Cache-Control: private, no-store
 ```
 
 `@agility/nextjs/node` exports the helpers (they're also in `@agility/nextjs/previewHeaders`, which has no dependencies, for Edge middleware):
 
-- `applyPreviewHeaders(response)` sets both headers on a `Response` or `NextResponse` and returns it.
-- `isDraftModeRequest(request)` is `true` when the request carries Next's draft mode cookie (`__prerender_bypass`). It works in middleware, where `draftMode()` isn't available. It doesn't validate the cookie, so use it only for things that are safe to apply to anyone, like these headers.
+- `applyPreviewHeaders(response)` sets the headers and returns the response. It takes a `Response` or `NextResponse`, or a Node `ServerResponse` (`res` in a Pages Router API route).
+- `isDraftModeRequest(request)` is `true` when the request carries Next's draft mode cookie (`__prerender_bypass`). It works in middleware, where `draftMode()` isn't available, and takes a `NextRequest`, `Request` or `NextApiRequest`. It doesn't validate the cookie, and anyone can send one, so never use it to decide access. A made-up cookie gets the live page with these headers; `Cache-Control: private, no-store` is what stops a CDN caching that `noindex` copy for everyone.
 - `previewResponseHeaders` is the header map, and `draftModeCookieName` the cookie name.
 
 Apply them in three places:
 
 ```ts
-// proxy.ts (middleware): every request made while draft mode is on
+// proxy.ts (middleware): add the headers to whatever response the middleware ends with
 import { NextResponse, type NextRequest } from "next/server"
-import { applyPreviewHeaders, isDraftModeRequest } from "@agility/nextjs/node"
+import { applyPreviewHeaders, isDraftModeRequest } from "@agility/nextjs/previewHeaders"
 
 export async function proxy(request: NextRequest) {
-	// ...your preview, exit and ContentID handling, each returning applyPreviewHeaders(response)...
-	if (isDraftModeRequest(request)) return applyPreviewHeaders(NextResponse.next())
+	const response = handle(request) ?? NextResponse.next() // your preview, exit, locale... handling
+	return isDraftModeRequest(request) ? applyPreviewHeaders(response) : response
 }
 
 // app/api/preview/route.ts: after validatePreview succeeds and draft mode is enabled,
@@ -177,6 +178,8 @@ return applyPreviewHeaders(NextResponse.redirect(url, 307))
 ```
 
 The middleware's `matcher` decides which requests get the headers: the starter's skips `/api`, `_next/static`, `_next/image` and `favicon.ico`, so its preview routes set the headers themselves, as above. Live (non-preview) responses are unchanged.
+
+`Referrer-Policy: no-referrer` also makes browsers send `Origin: null` on same-origin `POST`s from a preview page. A form handler or Server Action that checks `Origin` may reject those in preview. If that matters for your site, set `Referrer-Policy: same-origin` after `applyPreviewHeaders`: it still sends nothing to other sites.
 
 ## Releasing
 

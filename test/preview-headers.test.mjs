@@ -14,10 +14,11 @@ const node = require("../.test-build/node.js")
 const { NextResponse, NextRequest } = require("next/server")
 
 describe("previewResponseHeaders", () => {
-	test("noindex and no-referrer", () => {
+	test("noindex, no-referrer, private no-store", () => {
 		assert.deepEqual({ ...standalone.previewResponseHeaders }, {
 			"X-Robots-Tag": "noindex, nofollow",
 			"Referrer-Policy": "no-referrer",
+			"Cache-Control": "private, no-store",
 		})
 	})
 
@@ -40,6 +41,7 @@ describe("applyPreviewHeaders", () => {
 		assert.equal(out, res)
 		assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow")
 		assert.equal(res.headers.get("referrer-policy"), "no-referrer")
+		assert.equal(res.headers.get("cache-control"), "private, no-store")
 	})
 
 	test("on a NextResponse.redirect (307), keeps status and Location", () => {
@@ -64,10 +66,26 @@ describe("applyPreviewHeaders", () => {
 		assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow")
 	})
 
-	test("leaves other headers alone", () => {
-		const res = new Response("ok", { headers: { "Cache-Control": "private, no-store" } })
+	test("replaces a shared-cache Cache-Control", () => {
+		const res = new Response("ok", { headers: { "Cache-Control": "s-maxage=60, stale-while-revalidate" } })
 		standalone.applyPreviewHeaders(res)
 		assert.equal(res.headers.get("cache-control"), "private, no-store")
+	})
+
+	test("leaves other headers alone", () => {
+		const res = new Response("ok", { headers: { "Content-Type": "text/plain", "Set-Cookie": "a=1" } })
+		standalone.applyPreviewHeaders(res)
+		assert.equal(res.headers.get("content-type"), "text/plain")
+		assert.equal(res.headers.get("set-cookie"), "a=1")
+	})
+
+	test("Node ServerResponse (Pages Router res): uses setHeader", async () => {
+		const http = await import("node:http")
+		const res = new http.ServerResponse(new http.IncomingMessage(null))
+		assert.equal(standalone.applyPreviewHeaders(res), res)
+		assert.equal(res.getHeader("x-robots-tag"), "noindex, nofollow")
+		assert.equal(res.getHeader("referrer-policy"), "no-referrer")
+		assert.equal(res.getHeader("cache-control"), "private, no-store")
 	})
 
 	test("null is returned unchanged", () => {
@@ -91,6 +109,15 @@ describe("isDraftModeRequest", () => {
 		assert.equal(standalone.isDraftModeRequest(new Request("https://example.com/", { headers: { cookie: "__prerender_bypass=abc" } })), true)
 		assert.equal(standalone.isDraftModeRequest(new Request("https://example.com/", { headers: { cookie: "other=1" } })), false)
 		assert.equal(standalone.isDraftModeRequest(new Request("https://example.com/")), false)
+	})
+
+	test("Node IncomingMessage / NextApiRequest: plain headers and cookies objects", () => {
+		assert.equal(standalone.isDraftModeRequest({ headers: { cookie: "a=1; __prerender_bypass=abc" } }), true)
+		assert.equal(standalone.isDraftModeRequest({ headers: { cookie: "a=1" } }), false)
+		assert.equal(standalone.isDraftModeRequest({ headers: {} }), false)
+		assert.equal(standalone.isDraftModeRequest({ cookies: { __prerender_bypass: "abc" }, headers: {} }), true)
+		assert.equal(standalone.isDraftModeRequest({ cookies: {}, headers: { cookie: "__prerender_bypass=abc" } }), true)
+		assert.equal(standalone.isDraftModeRequest({ cookies: {}, headers: {} }), false)
 	})
 
 	test("null is not draft mode", () => {
