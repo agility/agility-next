@@ -141,6 +141,48 @@ export default async function Page({ params }) {
 - `resolveAgilityAlternates()` finds each locale's URL for a page from each locale's flat sitemap, for the `alternates` option.
 - **Dynamic pages:** pass the item (`dynamicPageItem`, with its own `seo` and `geo`). Its `geo.schemaType`, `seo.robots` and each `geo.ai` property are its own, else the dynamic page's (the dynamic page's values are the defaults for all its items). Its title (pass `title` and `sitemap`; the dynamic page's title is never used), canonical URL, share image, description, `geo.summary` and `geo.structuredData` are its own only: the dynamic page's describe the listing page, so they aren't applied to its items. An item with no summary is described by its `seo.metaDescription`. The rule is implemented once, in `@agility/geo`.
 
+## Preview responses: `noindex`, `same-origin` referrer, `private`
+
+A preview (draft mode) page shows unpublished content, and the link that opened it may carry a preview key. Send these headers on every preview response, so preview pages stay out of search engines, the page's URL isn't passed to other sites in the `Referer` header, and shared caches don't store them:
+
+```
+X-Robots-Tag: noindex, nofollow
+Referrer-Policy: same-origin
+Cache-Control: private, no-store
+```
+
+`@agility/nextjs/node` exports the helpers (they're also in `@agility/nextjs/previewHeaders`, which has no dependencies, for Edge middleware):
+
+- `applyPreviewHeaders(response, options?)` sets the headers and returns the response. It takes a `Response` or `NextResponse`, or a Node `ServerResponse` (`res` in a Pages Router API route). On the preview entry route's redirect, pass `{ entryRedirect: true }`: that response sends `Referrer-Policy: no-referrer`. A redirect keeps the referrer of the page that opened the preview, and when that page is on your site with the key in its URL (the client-side `handlePreview` flow), `same-origin` would pass that URL on as the clean page's `Referer`.
+- `isDraftModeRequest(request)` is `true` when the request carries Next's draft mode cookie (`__prerender_bypass`). It works in middleware, where `draftMode()` isn't available, and takes a `NextRequest`, `Request` or `NextApiRequest`. It doesn't validate the cookie, and anyone can send one, so never use it to decide access. A made-up cookie gets the live page with these headers; `Cache-Control: private, no-store` is what stops a CDN caching that `noindex` copy for everyone.
+- `previewResponseHeaders` is the header map, and `draftModeCookieName` the cookie name.
+
+Apply them in three places:
+
+```ts
+// proxy.ts (middleware): add the headers to whatever response the middleware ends with
+import { NextResponse, type NextRequest } from "next/server"
+import { applyPreviewHeaders, isDraftModeRequest } from "@agility/nextjs/previewHeaders"
+
+export async function proxy(request: NextRequest) {
+	const response = handle(request) ?? NextResponse.next() // your preview, exit, locale... handling
+	return isDraftModeRequest(request) ? applyPreviewHeaders(response) : response
+}
+
+// app/api/preview/route.ts: after validatePreview succeeds and draft mode is enabled,
+// redirect to the page's clean URL (no preview key in it)
+return applyPreviewHeaders(NextResponse.redirect(url, 307), { entryRedirect: true })
+
+// app/api/preview/exit/route.ts
+return applyPreviewHeaders(NextResponse.redirect(url, 307))
+```
+
+Headers set in middleware win over the route handler's. So if your middleware also handles the request that carries the preview key (for example, by rewriting it to the preview route), pass `{ entryRedirect: true }` there too: `applyPreviewHeaders(NextResponse.rewrite(previewRouteUrl), { entryRedirect: true })`.
+
+The middleware's `matcher` decides which requests get the headers: the starter's skips `/api`, `_next/static`, `_next/image` and `favicon.ico`, so its preview routes set the headers themselves, as above. Live (non-preview) responses are unchanged.
+
+Why `same-origin` and not `no-referrer`: browsers don't send the preview page's URL to other sites in the `Referer` header, and requests to your own site keep their `Referer` and `Origin`. With `no-referrer`, browsers send `Origin: null` on same-origin `POST`s, so Server Actions and form handlers that check `Origin` fail in preview. A form on a preview page that posts to another origin still sends `Origin: null`. Your own pages, logs and scripts (analytics included) still see the preview URL, so never leave a preview key in it: redirect to the clean URL, as above.
+
 ## Releasing
 
 Publishing runs in GitHub Actions (`.github/workflows/npm-publish.yml`) with npm Trusted Publishing, so no npm token is stored anywhere:
