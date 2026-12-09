@@ -153,7 +153,7 @@ Cache-Control: private, no-store
 
 `@agility/nextjs/node` exports the helpers (they're also in `@agility/nextjs/previewHeaders`, which has no dependencies, for Edge middleware):
 
-- `applyPreviewHeaders(response, options?)` sets the headers and returns the response. It takes a `Response` or `NextResponse`, or a Node `ServerResponse` (`res` in a Pages Router API route). On the preview entry route's redirect, pass `{ entryRedirect: true }`: that response sends `Referrer-Policy: no-referrer`, so the URL with the preview key isn't passed on as the clean page's `Referer`.
+- `applyPreviewHeaders(response, options?)` sets the headers and returns the response. It takes a `Response` or `NextResponse`, or a Node `ServerResponse` (`res` in a Pages Router API route). On the preview entry route's redirect, pass `{ entryRedirect: true }`: that response sends `Referrer-Policy: no-referrer`. A redirect keeps the referrer of the page that opened the preview, and when that page is on your site with the key in its URL (the client-side `handlePreview` flow), `same-origin` would pass that URL on as the clean page's `Referer`.
 - `isDraftModeRequest(request)` is `true` when the request carries Next's draft mode cookie (`__prerender_bypass`). It works in middleware, where `draftMode()` isn't available, and takes a `NextRequest`, `Request` or `NextApiRequest`. It doesn't validate the cookie, and anyone can send one, so never use it to decide access. A made-up cookie gets the live page with these headers; `Cache-Control: private, no-store` is what stops a CDN caching that `noindex` copy for everyone.
 - `previewResponseHeaders` is the header map, and `draftModeCookieName` the cookie name.
 

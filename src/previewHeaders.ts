@@ -39,10 +39,14 @@ export type PreviewHeadersTarget =
 
 export interface ApplyPreviewHeadersOptions {
 	/**
-	 * Set on the preview entry route's redirect: the one that leaves the URL carrying the preview key
-	 * for the page's clean URL. It sends `Referrer-Policy: no-referrer` instead of `same-origin`, so
-	 * the key URL isn't passed on as the clean page's Referer (where `document.referrer`, and any
-	 * script on the page, would see it). The redirect is a GET navigation, so `Origin` isn't affected.
+	 * Set on the preview entry route's redirect to the page's clean URL. It sends
+	 * `Referrer-Policy: no-referrer` instead of `same-origin`. A redirect keeps the referrer of the
+	 * navigation that reached it: the page that opened the preview. When that page is on the site
+	 * and its URL carries the preview key (the client-side `handlePreview` flow, which navigates from
+	 * `/page?agilitypreviewkey=…` to the preview route), `same-origin` would hand that URL to the clean
+	 * page as its Referer (`document.referrer`, readable by any script there). When the preview is
+	 * opened from the Content Manager (another origin), `same-origin` already sends nothing.
+	 * The entry is opened with a GET, so `Origin` isn't affected. Only `true` turns it on.
 	 */
 	entryRedirect?: boolean
 }
@@ -59,7 +63,7 @@ export function applyPreviewHeaders<T extends PreviewHeadersTarget>(response: T,
 	if (!response) return response
 	const target = response as any
 	Object.keys(previewResponseHeaders).forEach((name) => {
-		const value = name === "Referrer-Policy" && options && options.entryRedirect ? "no-referrer" : previewResponseHeaders[name]
+		const value = name === "Referrer-Policy" && options && options.entryRedirect === true ? "no-referrer" : previewResponseHeaders[name]
 		if (target.headers && typeof target.headers.set === "function") {
 			target.headers.set(name, value)
 		} else if (typeof target.setHeader === "function") {

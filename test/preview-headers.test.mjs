@@ -75,9 +75,11 @@ describe("applyPreviewHeaders", () => {
 		assert.equal(res.getHeader("referrer-policy"), "no-referrer")
 	})
 
-	test("entryRedirect: false is the default policy", () => {
-		const res = standalone.applyPreviewHeaders(new Response("ok"), { entryRedirect: false })
-		assert.equal(res.headers.get("referrer-policy"), "same-origin")
+	test("entryRedirect: only true changes the policy", () => {
+		for (const entryRedirect of [false, "false", "true", 1, undefined]) {
+			const res = standalone.applyPreviewHeaders(new Response("ok"), { entryRedirect })
+			assert.equal(res.headers.get("referrer-policy"), "same-origin", String(entryRedirect))
+		}
 	})
 
 	test("replaces an existing value", () => {

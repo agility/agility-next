@@ -22,14 +22,16 @@ if the tagged version has no section here.
   `@agility/nextjs/node`, and in `@agility/nextjs/previewHeaders`, which has no dependencies, for
   Edge middleware. Nothing changes until a site calls them; see the README for the preview entry
   route, the exit route and middleware. On the preview entry route's redirect, pass
-  `{ entryRedirect: true }`: it sends `Referrer-Policy: no-referrer`, so the URL with the preview key
-  isn't passed on as the clean page's Referer.
+  `{ entryRedirect: true }`: it sends `Referrer-Policy: no-referrer`, so when the page that opened the
+  preview is on the site with the key in its URL (client-side `handlePreview`), that URL isn't passed
+  on as the clean page's Referer.
 
 ### Changed (since 16.3.0-beta.1)
 - `Referrer-Policy` is `same-origin`, not `no-referrer`. Browsers still don't send the preview URL to
   other sites, and same-origin requests keep their `Origin`: with `no-referrer`, browsers sent
   `Origin: null` on same-origin POSTs, which Server Actions and Origin checks reject. The entry
-  redirect keeps `no-referrer` through the new `entryRedirect` option.
+  redirect now sends `same-origin` too unless the site passes the new `{ entryRedirect: true }`:
+  sites on 16.3.0-beta.1 should add it to their preview entry route.
 
 ## [16.3.0-beta.1] - 2026-12-09
 
