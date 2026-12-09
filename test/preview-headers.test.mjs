@@ -14,10 +14,10 @@ const node = require("../.test-build/node.js")
 const { NextResponse, NextRequest } = require("next/server")
 
 describe("previewResponseHeaders", () => {
-	test("noindex, no-referrer, private no-store", () => {
+	test("noindex, same-origin referrer, private no-store", () => {
 		assert.deepEqual({ ...standalone.previewResponseHeaders }, {
 			"X-Robots-Tag": "noindex, nofollow",
-			"Referrer-Policy": "no-referrer",
+			"Referrer-Policy": "same-origin",
 			"Cache-Control": "private, no-store",
 		})
 	})
@@ -40,7 +40,7 @@ describe("applyPreviewHeaders", () => {
 		const out = standalone.applyPreviewHeaders(res)
 		assert.equal(out, res)
 		assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow")
-		assert.equal(res.headers.get("referrer-policy"), "no-referrer")
+		assert.equal(res.headers.get("referrer-policy"), "same-origin")
 		assert.equal(res.headers.get("cache-control"), "private, no-store")
 	})
 
@@ -49,20 +49,20 @@ describe("applyPreviewHeaders", () => {
 		assert.equal(res.status, 307)
 		assert.equal(res.headers.get("location"), "https://example.com/page?preview=1")
 		assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow")
-		assert.equal(res.headers.get("referrer-policy"), "no-referrer")
+		assert.equal(res.headers.get("referrer-policy"), "same-origin")
 	})
 
 	test("on NextResponse.next(), the headers are on the response middleware returns", () => {
 		const res = standalone.applyPreviewHeaders(NextResponse.next())
 		assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow")
-		assert.equal(res.headers.get("referrer-policy"), "no-referrer")
+		assert.equal(res.headers.get("referrer-policy"), "same-origin")
 		assert.equal(res.headers.get("x-middleware-next"), "1")
 	})
 
 	test("replaces an existing value", () => {
 		const res = new Response("ok", { headers: { "Referrer-Policy": "unsafe-url", "X-Robots-Tag": "all" } })
 		standalone.applyPreviewHeaders(res)
-		assert.equal(res.headers.get("referrer-policy"), "no-referrer")
+		assert.equal(res.headers.get("referrer-policy"), "same-origin")
 		assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow")
 	})
 
@@ -84,7 +84,7 @@ describe("applyPreviewHeaders", () => {
 		const res = new http.ServerResponse(new http.IncomingMessage(null))
 		assert.equal(standalone.applyPreviewHeaders(res), res)
 		assert.equal(res.getHeader("x-robots-tag"), "noindex, nofollow")
-		assert.equal(res.getHeader("referrer-policy"), "no-referrer")
+		assert.equal(res.getHeader("referrer-policy"), "same-origin")
 		assert.equal(res.getHeader("cache-control"), "private, no-store")
 	})
 

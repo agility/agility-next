@@ -16,10 +16,14 @@
  * the draft mode cookie is present, so a request with a made-up cookie gets the live page. Without
  * it, a CDN that ignores cookies could cache that live page with `noindex` and serve it to everyone.
  * Next.js already sends a private, no-store `Cache-Control` on real draft mode pages.
+ *
+ * `Referrer-Policy: same-origin` sends no Referer to any other site, so the preview URL can't leak,
+ * while requests to the site itself keep their Referer and `Origin`. (`no-referrer` would make
+ * browsers send `Origin: null` on same-origin POSTs, which breaks Server Actions and Origin checks.)
  */
 export const previewResponseHeaders: Readonly<Record<string, string>> = Object.freeze({
 	"X-Robots-Tag": "noindex, nofollow",
-	"Referrer-Policy": "no-referrer",
+	"Referrer-Policy": "same-origin",
 	"Cache-Control": "private, no-store",
 })
 

@@ -141,13 +141,13 @@ export default async function Page({ params }) {
 - `resolveAgilityAlternates()` finds each locale's URL for a page from each locale's flat sitemap, for the `alternates` option.
 - **Dynamic pages:** pass the item (`dynamicPageItem`, with its own `seo` and `geo`). Its `geo.schemaType`, `seo.robots` and each `geo.ai` property are its own, else the dynamic page's (the dynamic page's values are the defaults for all its items). Its title (pass `title` and `sitemap`; the dynamic page's title is never used), canonical URL, share image, description, `geo.summary` and `geo.structuredData` are its own only: the dynamic page's describe the listing page, so they aren't applied to its items. An item with no summary is described by its `seo.metaDescription`. The rule is implemented once, in `@agility/geo`.
 
-## Preview responses: `noindex`, `no-referrer`, `private`
+## Preview responses: `noindex`, `same-origin` referrer, `private`
 
 A preview (draft mode) page shows unpublished content, and the link that opened it may carry a preview key. Send these headers on every preview response, so preview pages stay out of search engines, the page's URL isn't passed to other sites in the `Referer` header, and shared caches don't store them:
 
 ```
 X-Robots-Tag: noindex, nofollow
-Referrer-Policy: no-referrer
+Referrer-Policy: same-origin
 Cache-Control: private, no-store
 ```
 
@@ -179,7 +179,7 @@ return applyPreviewHeaders(NextResponse.redirect(url, 307))
 
 The middleware's `matcher` decides which requests get the headers: the starter's skips `/api`, `_next/static`, `_next/image` and `favicon.ico`, so its preview routes set the headers themselves, as above. Live (non-preview) responses are unchanged.
 
-`Referrer-Policy: no-referrer` also makes browsers send `Origin: null` on same-origin `POST`s from a preview page. A form handler or Server Action that checks `Origin` may reject those in preview. If that matters for your site, set `Referrer-Policy: same-origin` after `applyPreviewHeaders`: it still sends nothing to other sites.
+`Referrer-Policy: same-origin` sends no `Referer` to any other site, so the preview URL can't leak, while requests to your own site keep their `Referer` and `Origin`. (`no-referrer` would make browsers send `Origin: null` on same-origin `POST`s, so Server Actions and form handlers that check `Origin` would fail in preview.)
 
 ## Releasing
 
