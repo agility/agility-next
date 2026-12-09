@@ -9,6 +9,25 @@ if the tagged version has no section here.
 
 ## [Unreleased]
 
+## [16.3.0] - 2026-12-09
+
+### Added
+- Preview response headers. `applyPreviewHeaders(response)` sets `X-Robots-Tag: noindex, nofollow`,
+  `Referrer-Policy: same-origin` and `Cache-Control: private, no-store` on a `Response`,
+  `NextResponse` or Node `ServerResponse`, so preview (draft mode) pages stay out of search engines
+  and shared caches, and their URL isn't sent to other sites in the `Referer` header.
+  `isDraftModeRequest(request)` tells middleware whether a request carries Next's draft mode cookie,
+  since `draftMode()` isn't available there; it doesn't validate the cookie, so it's not for access
+  decisions. `previewResponseHeaders` and `draftModeCookieName` are exported too. All four are in
+  `@agility/nextjs/node`, and in `@agility/nextjs/previewHeaders`, which has no dependencies, for
+  Edge middleware. Nothing changes until a site calls them; see the README for the preview entry
+  route, the exit route and middleware. On the preview entry route's redirect, pass
+  `{ entryRedirect: true }`: it sends `Referrer-Policy: no-referrer`, so when the page that opened the
+  preview is on the site with the key in its URL (client-side `handlePreview`), that URL isn't passed
+  on as the clean page's Referer.
+
+No other changes since 16.2.2. Released after testing 16.3.0-beta.1 and 16.3.0-beta.2 on dev with the Next.js starter.
+
 ## [16.3.0-beta.2] - 2026-12-09
 
 ### Added
