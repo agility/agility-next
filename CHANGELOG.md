@@ -21,12 +21,15 @@ if the tagged version has no section here.
   decisions. `previewResponseHeaders` and `draftModeCookieName` are exported too. All four are in
   `@agility/nextjs/node`, and in `@agility/nextjs/previewHeaders`, which has no dependencies, for
   Edge middleware. Nothing changes until a site calls them; see the README for the preview entry
-  route, the exit route and middleware.
+  route, the exit route and middleware. On the preview entry route's redirect, pass
+  `{ entryRedirect: true }`: it sends `Referrer-Policy: no-referrer`, so the URL with the preview key
+  isn't passed on as the clean page's Referer.
 
 ### Changed (since 16.3.0-beta.1)
-- `Referrer-Policy` is `same-origin`, not `no-referrer`. No Referer still goes to other sites, and
-  same-origin requests keep their `Origin`: with `no-referrer`, browsers sent `Origin: null` on
-  same-origin POSTs, which Server Actions and Origin checks reject.
+- `Referrer-Policy` is `same-origin`, not `no-referrer`. Browsers still don't send the preview URL to
+  other sites, and same-origin requests keep their `Origin`: with `no-referrer`, browsers sent
+  `Origin: null` on same-origin POSTs, which Server Actions and Origin checks reject. The entry
+  redirect keeps `no-referrer` through the new `entryRedirect` option.
 
 ## [16.3.0-beta.1] - 2026-12-09
 

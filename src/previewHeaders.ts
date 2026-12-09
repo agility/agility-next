@@ -17,9 +17,11 @@
  * it, a CDN that ignores cookies could cache that live page with `noindex` and serve it to everyone.
  * Next.js already sends a private, no-store `Cache-Control` on real draft mode pages.
  *
- * `Referrer-Policy: same-origin` sends no Referer to any other site, so the preview URL can't leak,
- * while requests to the site itself keep their Referer and `Origin`. (`no-referrer` would make
- * browsers send `Origin: null` on same-origin POSTs, which breaks Server Actions and Origin checks.)
+ * `Referrer-Policy: same-origin` means browsers don't send the preview page's URL to other sites in
+ * the Referer header, while requests to the site itself keep their Referer and `Origin`.
+ * (`no-referrer` would make browsers send `Origin: null` on same-origin POSTs, which breaks Server
+ * Actions and Origin checks.) The site's own pages and scripts still see the URL, so a preview key
+ * must not stay in it: see `entryRedirect` on `applyPreviewHeaders`.
  */
 export const previewResponseHeaders: Readonly<Record<string, string>> = Object.freeze({
 	"X-Robots-Tag": "noindex, nofollow",
@@ -35,19 +37,29 @@ export type PreviewHeadersTarget =
 	| { headers: { set(name: string, value: string): void } }
 	| { setHeader(name: string, value: string): unknown }
 
+export interface ApplyPreviewHeadersOptions {
+	/**
+	 * Set on the preview entry route's redirect: the one that leaves the URL carrying the preview key
+	 * for the page's clean URL. It sends `Referrer-Policy: no-referrer` instead of `same-origin`, so
+	 * the key URL isn't passed on as the clean page's Referer (where `document.referrer`, and any
+	 * script on the page, would see it). The redirect is a GET navigation, so `Origin` isn't affected.
+	 */
+	entryRedirect?: boolean
+}
+
 /**
  * Sets the preview headers on a response, replacing any existing values, and returns the same
  * response. Takes a `Response` or `NextResponse` (App Router route handlers and middleware), or a
  * Node `ServerResponse` (`res` in a Pages Router API route; call it before sending).
  *
- * Use it on the preview entry route's redirect, the preview exit route, and in middleware for
- * every request made while draft mode is on (see `isDraftModeRequest`).
+ * Use it on the preview entry route's redirect (with `{ entryRedirect: true }`), the preview exit
+ * route, and in middleware for every request made while draft mode is on (see `isDraftModeRequest`).
  */
-export function applyPreviewHeaders<T extends PreviewHeadersTarget>(response: T): T {
+export function applyPreviewHeaders<T extends PreviewHeadersTarget>(response: T, options?: ApplyPreviewHeadersOptions): T {
 	if (!response) return response
 	const target = response as any
 	Object.keys(previewResponseHeaders).forEach((name) => {
-		const value = previewResponseHeaders[name]
+		const value = name === "Referrer-Policy" && options && options.entryRedirect ? "no-referrer" : previewResponseHeaders[name]
 		if (target.headers && typeof target.headers.set === "function") {
 			target.headers.set(name, value)
 		} else if (typeof target.setHeader === "function") {

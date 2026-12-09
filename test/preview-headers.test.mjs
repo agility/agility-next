@@ -59,6 +59,27 @@ describe("applyPreviewHeaders", () => {
 		assert.equal(res.headers.get("x-middleware-next"), "1")
 	})
 
+	test("entryRedirect: no-referrer on the entry redirect, everything else the same", () => {
+		const res = standalone.applyPreviewHeaders(NextResponse.redirect("https://example.com/page?preview=1", 307), { entryRedirect: true })
+		assert.equal(res.headers.get("referrer-policy"), "no-referrer")
+		assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow")
+		assert.equal(res.headers.get("cache-control"), "private, no-store")
+		assert.equal(res.status, 307)
+		assert.equal(standalone.previewResponseHeaders["Referrer-Policy"], "same-origin")
+	})
+
+	test("entryRedirect on a Node ServerResponse", async () => {
+		const http = await import("node:http")
+		const res = new http.ServerResponse(new http.IncomingMessage(null))
+		standalone.applyPreviewHeaders(res, { entryRedirect: true })
+		assert.equal(res.getHeader("referrer-policy"), "no-referrer")
+	})
+
+	test("entryRedirect: false is the default policy", () => {
+		const res = standalone.applyPreviewHeaders(new Response("ok"), { entryRedirect: false })
+		assert.equal(res.headers.get("referrer-policy"), "same-origin")
+	})
+
 	test("replaces an existing value", () => {
 		const res = new Response("ok", { headers: { "Referrer-Policy": "unsafe-url", "X-Robots-Tag": "all" } })
 		standalone.applyPreviewHeaders(res)

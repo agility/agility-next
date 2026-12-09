@@ -153,7 +153,7 @@ Cache-Control: private, no-store
 
 `@agility/nextjs/node` exports the helpers (they're also in `@agility/nextjs/previewHeaders`, which has no dependencies, for Edge middleware):
 
-- `applyPreviewHeaders(response)` sets the headers and returns the response. It takes a `Response` or `NextResponse`, or a Node `ServerResponse` (`res` in a Pages Router API route).
+- `applyPreviewHeaders(response, options?)` sets the headers and returns the response. It takes a `Response` or `NextResponse`, or a Node `ServerResponse` (`res` in a Pages Router API route). On the preview entry route's redirect, pass `{ entryRedirect: true }`: that response sends `Referrer-Policy: no-referrer`, so the URL with the preview key isn't passed on as the clean page's `Referer`.
 - `isDraftModeRequest(request)` is `true` when the request carries Next's draft mode cookie (`__prerender_bypass`). It works in middleware, where `draftMode()` isn't available, and takes a `NextRequest`, `Request` or `NextApiRequest`. It doesn't validate the cookie, and anyone can send one, so never use it to decide access. A made-up cookie gets the live page with these headers; `Cache-Control: private, no-store` is what stops a CDN caching that `noindex` copy for everyone.
 - `previewResponseHeaders` is the header map, and `draftModeCookieName` the cookie name.
 
@@ -171,7 +171,7 @@ export async function proxy(request: NextRequest) {
 
 // app/api/preview/route.ts: after validatePreview succeeds and draft mode is enabled,
 // redirect to the page's clean URL (no preview key in it)
-return applyPreviewHeaders(NextResponse.redirect(url, 307))
+return applyPreviewHeaders(NextResponse.redirect(url, 307), { entryRedirect: true })
 
 // app/api/preview/exit/route.ts
 return applyPreviewHeaders(NextResponse.redirect(url, 307))
@@ -179,7 +179,7 @@ return applyPreviewHeaders(NextResponse.redirect(url, 307))
 
 The middleware's `matcher` decides which requests get the headers: the starter's skips `/api`, `_next/static`, `_next/image` and `favicon.ico`, so its preview routes set the headers themselves, as above. Live (non-preview) responses are unchanged.
 
-`Referrer-Policy: same-origin` sends no `Referer` to any other site, so the preview URL can't leak, while requests to your own site keep their `Referer` and `Origin`. (`no-referrer` would make browsers send `Origin: null` on same-origin `POST`s, so Server Actions and form handlers that check `Origin` would fail in preview.)
+Why `same-origin` and not `no-referrer`: browsers don't send the preview page's URL to other sites in the `Referer` header, and requests to your own site keep their `Referer` and `Origin`. With `no-referrer`, browsers send `Origin: null` on same-origin `POST`s, so Server Actions and form handlers that check `Origin` fail in preview. A form on a preview page that posts to another origin still sends `Origin: null`. Your own pages, logs and scripts (analytics included) still see the preview URL, so never leave a preview key in it: redirect to the clean URL, as above.
 
 ## Releasing
 

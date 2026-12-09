@@ -9,6 +9,7 @@ import * as agilityRestAPI from "@agility/content-fetch";
 import { Page } from "@agility/content-fetch";
 import { ContentZone } from "@agility/content-fetch/dist/types/ContentZone";
 import { previewResponseHeaders, draftModeCookieName, applyPreviewHeaders, isDraftModeRequest } from "./previewHeaders";
+export type { ApplyPreviewHeadersOptions, PreviewHeadersTarget } from "./previewHeaders";
 
 const securityKey = agilityConfig.securityKey;
 const channelName = agilityConfig.channelName;
