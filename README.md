@@ -177,6 +177,8 @@ return applyPreviewHeaders(NextResponse.redirect(url, 307), { entryRedirect: tru
 return applyPreviewHeaders(NextResponse.redirect(url, 307))
 ```
 
+Headers set in middleware win over the route handler's. So if your middleware also handles the request that carries the preview key (for example, by rewriting it to the preview route), pass `{ entryRedirect: true }` there too: `applyPreviewHeaders(NextResponse.rewrite(previewRouteUrl), { entryRedirect: true })`.
+
 The middleware's `matcher` decides which requests get the headers: the starter's skips `/api`, `_next/static`, `_next/image` and `favicon.ico`, so its preview routes set the headers themselves, as above. Live (non-preview) responses are unchanged.
 
 Why `same-origin` and not `no-referrer`: browsers don't send the preview page's URL to other sites in the `Referer` header, and requests to your own site keep their `Referer` and `Origin`. With `no-referrer`, browsers send `Origin: null` on same-origin `POST`s, so Server Actions and form handlers that check `Origin` fail in preview. A form on a preview page that posts to another origin still sends `Origin: null`. Your own pages, logs and scripts (analytics included) still see the preview URL, so never leave a preview key in it: redirect to the clean URL, as above.
