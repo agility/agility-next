@@ -39,8 +39,16 @@ npm install @agility/nextjs @agility/content-fetch@beta
 
 Name the version when you install, so you don't get the other one.
 
-- **3.x with a Classic instance:** the API answers 409, "This instance is not on the new data model". The message is logged, pages come back as `notFound` and `getAgilityPaths` returns no paths. Install 2.x, or upgrade the instance.
+- **3.x with a Classic instance:** the build fails. See below.
 - **2.x with an instance on the new data model:** there is no error, but content has no personalization variants, so every visitor sees the default.
+
+### A 409 fails the build
+
+A site on 3.x that points at an instance that isn't on the new data model gets a 409 from the API. `getAgilityPageProps`, `getAgilityPaths` and `getDynamicPageURL` then throw `AgilityDataModelError`. So do reads made in `getCustomInitialProps` with the `agility` client it's given. `next build` fails when it makes one of these reads. The same error is thrown at request time (dev server, ISR and on-demand pages).
+
+To fix it, upgrade the instance to the new data model. For a Classic instance, install 2.x: `npm install @agility/content-fetch@^2`.
+
+The error has `status`, `url` and `serverMessage`, and is exported from `@agility/nextjs/node`. A client you create yourself with `@agility/content-fetch` isn't covered: set `throwOnError: true` on it.
 
 Moving to 3.x also changes field values from text to typed values (numbers, booleans and UTC dates), so check the Components that read them.
 

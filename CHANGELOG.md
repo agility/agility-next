@@ -9,6 +9,12 @@ if the tagged version has no section here.
 
 ## [Unreleased]
 
+### Changed
+- With `@agility/content-fetch` 3.x, a 409 from the Fetch API now throws `AgilityDataModelError`. The API
+  answers 409 when the instance isn't on the new data model. Before, the build succeeded with no pages or
+  default content and only a logged error. To fix it, upgrade the instance, or install
+  `@agility/content-fetch` 2.x for a Classic instance. Nothing changes with 2.x, or for 404s and other errors.
+
 ## [16.4.0-beta.0] - 2026-12-22
 
 ### Changed

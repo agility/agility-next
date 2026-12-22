@@ -18,6 +18,72 @@ const isDevelopmentMode = process.env.NODE_ENV === "development";
 let cacheDuration = agilityConfig.defaultCacheDuration
 
 /**
+ * Thrown when the Fetch API answers 409: `@agility/content-fetch` 3.x (the `/v3/` routes) was
+ * used with an instance that isn't on the new data model. Without it the read looks like "not
+ * found", and a site builds with no pages or default content.
+ */
+export class AgilityDataModelError extends Error {
+	/** The HTTP status: 409. */
+	status: number
+	/** The request URL. */
+	url: string
+	/** The message the API sent. */
+	serverMessage: string
+	/** content-fetch's own `FetchApiError`. */
+	cause: unknown
+
+	constructor(serverMessage: string, url: string, cause?: unknown) {
+		super(
+			`AgilityCMS => The Fetch API answered 409 for ${url}. ${serverMessage ? `It said: "${serverMessage}" ` : ""}` +
+			`@agility/content-fetch 3.x only works with an instance on the new data model. ` +
+			`Upgrade the instance to the new data model, or, for a Classic instance, install 2.x: npm install @agility/content-fetch@^2`
+		)
+		//the build targets ES5, where a subclass of Error loses its prototype without this
+		Object.setPrototypeOf(this, AgilityDataModelError.prototype)
+		this.name = "AgilityDataModelError"
+		this.status = 409
+		this.url = url
+		this.serverMessage = serverMessage
+		this.cause = cause
+	}
+}
+
+/**
+ * Every Fetch API client this package uses is made here, including the one handed to
+ * getCustomInitialProps, so a 409 throws whichever method asked.
+ *
+ * content-fetch 3.x returns `undefined` for a failed request unless `throwOnError` is set. Every
+ * method sends its request through `makeRequest`, so that is wrapped: the request is made with
+ * `throwOnError`, a 409 is thrown as an AgilityDataModelError, and any other failure returns
+ * `undefined` as before. The client's own config is left as it was. content-fetch 2.x has no
+ * `FetchApiError` (and no `/v3/` routes), so its client is returned untouched.
+ */
+const getApiClient = (config: Parameters<typeof agilityRestAPI.getApi>[0]) => {
+	const client: any = agilityRestAPI.getApi(config)
+	if (!(agilityRestAPI as any).FetchApiError) return client as ReturnType<typeof agilityRestAPI.getApi>
+
+	const makeRequest = client.makeRequest
+	client.makeRequest = async function (request: any) {
+		const throwing = Object.create(this)
+		throwing.config = { ...this.config, throwOnError: true }
+		try {
+			return await makeRequest.call(throwing, request)
+		} catch (error: any) {
+			if (error?.name !== "FetchApiError") throw error
+			if (error.status === 409) {
+				//content-fetch ends its message with "<url>. <the server's message>"
+				const serverMessage = String(error.message).split(`${error.url}.`)[1] || ""
+				throw new AgilityDataModelError(serverMessage.trim(), error.url, error)
+			}
+			//calling code asked this client to throw
+			if (this.config.throwOnError) throw error
+			return undefined
+		}
+	}
+	return client as ReturnType<typeof agilityRestAPI.getApi>
+}
+
+/**
  * Concurrent reads of the same flat sitemap share one request.
  *
  * Every page render, path list and dynamic-URL lookup reads the whole flat sitemap. Before,
@@ -97,7 +163,7 @@ const getAgilityPageProps = async ({
 		console.log(`AgilityCMS => getAgilityPageProps [${languageCode}] [${path}]`);
 	}
 
-	const agilityRestClient = agilityRestAPI.getApi({
+	const agilityRestClient = getApiClient({
 		guid: agilityConfig.guid,
 		apiKey: isPreview
 			? agilityConfig.previewAPIKey
@@ -220,6 +286,7 @@ const getAgilityPageProps = async ({
 					globalData[key] = retData;
 				}
 			} catch (error) {
+				if (error instanceof AgilityDataModelError) throw error
 				throw new Error(
 					`AgilityCMS => Error calling global data function ${key}: ${error}`
 				);
@@ -285,6 +352,7 @@ const getAgilityPageProps = async ({
 								moduleItem.customData = moduleData;
 							}
 						} catch (error) {
+							if (error instanceof AgilityDataModelError) throw error
 							throw new Error(
 								`AgilityCMS => Error getting custom data for module ${moduleItem.module}: ${error}`
 							);
@@ -330,7 +398,7 @@ const getAgilityPaths = async ({
 	if (!locales) locales = agilityConfig.locales;
 
 	// set up rest client
-	const agilityRestClient = agilityRestAPI.getApi({
+	const agilityRestClient = getApiClient({
 		guid: agilityConfig.guid,
 		apiKey: isPreview ? agilityConfig.previewAPIKey : agilityConfig.fetchAPIKey,
 		isPreview,
@@ -460,7 +528,7 @@ const getDynamicPageURL = async ({ contentID, preview, slug, locale }: IGetDynam
 	//TODO: check to see if this slug starts with a language code, and IF SO we need to use that languageCode...
 
 
-	const agilityRestClient = agilityRestAPI.getApi({
+	const agilityRestClient = getApiClient({
 		guid: agilityConfig.guid,
 		apiKey: isPreview ? agilityConfig.previewAPIKey : agilityConfig.fetchAPIKey,
 		isPreview,
