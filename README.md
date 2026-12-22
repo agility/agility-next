@@ -19,11 +19,30 @@ The `agility` object that is passed around is the `api` object of the Fetch SDK.
 | --- | --- | --- |
 | `next` | 16.0.10 | The first 16.x with every December 2025 RSC fix (CVE-2025-66478, CVE-2025-55182, CVE-2025-55183, CVE-2025-55184, CVE-2025-67779). Keep Next on the newest 16.x patch. |
 | `react` / `react-dom` | 18.2.0 (Pages Router), 19.0.0 (App Router) | `AgilityPic`'s preload uses `ReactDOM.preload()`, which needs React 19; on React 18 it's skipped and the `<img>` still gets `loading="eager"` and `fetchpriority="high"`. |
-| `@agility/content-fetch` | 2.0.14 | |
+| `@agility/content-fetch` | 2.0.14, or 3.1.0-beta.1 | 2.x for Classic sites, 3.x for the new data model. See below. |
 
 `AgilityImage` wraps `next/image` and is a client component: in the App Router, render it from a `"use client"` file. `AgilityPic`, `ContentZone` and `renderHTML` work in server components.
 
 Every pull request builds a small Next app (`test/fixtures/next16`) against the packed package on Next 16.0.10 (React 19.2.0, and React 18.2.0 on the Pages Router), the latest 16.2 and the newest Next 16 with React 19, and checks the HTML it renders. Run it locally with `test/fixtures/next16/run.sh <next version> <react version>`.
+
+## Which `@agility/content-fetch` to install
+
+The major version of `@agility/content-fetch` must match the data model of your Agility instance.
+
+```bash
+# Classic sites
+npm install @agility/nextjs @agility/content-fetch@^2
+
+# Sites on the new data model (needed for personalization); @beta until 3.1.0 is released
+npm install @agility/nextjs @agility/content-fetch@beta
+```
+
+Name the version when you install, so you don't get the other one.
+
+- **3.x with a Classic instance:** the API answers 409, "This instance is not on the new data model". The message is logged, pages come back as `notFound` and `getAgilityPaths` returns no paths. Install 2.x, or upgrade the instance.
+- **2.x with an instance on the new data model:** there is no error, but content has no personalization variants, so every visitor sees the default.
+
+Moving to 3.x also changes field values from text to typed values (numbers, booleans and UTC dates), so check the Components that read them.
 
 ## Images: `AgilityPic`
 
