@@ -9,6 +9,8 @@ if the tagged version has no section here.
 
 ## [Unreleased]
 
+## [16.4.0-beta.0] - 2026-12-22
+
 ### Changed
 - The `@agility/content-fetch` peer dependency is now `^2.0.14 || ^3.0.2-beta.0`. Classic sites stay on 2.x;
   sites on the new data model install 3.x. See "Which `@agility/content-fetch` to install" in the README.
