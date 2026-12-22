@@ -9,6 +9,8 @@ if the tagged version has no section here.
 
 ## [Unreleased]
 
+## [16.4.0-beta.1] - 2026-12-22
+
 ### Changed
 - With `@agility/content-fetch` 3.x, a 409 from the Fetch API now throws `AgilityDataModelError`. The API
   answers 409 when the instance isn't on the new data model. Before, the build succeeded with no pages or
