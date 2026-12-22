@@ -19,7 +19,7 @@ The `agility` object that is passed around is the `api` object of the Fetch SDK.
 | --- | --- | --- |
 | `next` | 16.0.10 | The first 16.x with every December 2025 RSC fix (CVE-2025-66478, CVE-2025-55182, CVE-2025-55183, CVE-2025-55184, CVE-2025-67779). Keep Next on the newest 16.x patch. |
 | `react` / `react-dom` | 18.2.0 (Pages Router), 19.0.0 (App Router) | `AgilityPic`'s preload uses `ReactDOM.preload()`, which needs React 19; on React 18 it's skipped and the `<img>` still gets `loading="eager"` and `fetchpriority="high"`. |
-| `@agility/content-fetch` | 2.0.14, or 3.1.0-beta.1 | 2.x for Classic sites, 3.x for the new data model. See below. |
+| `@agility/content-fetch` | 2.0.14, or 3.0.2-beta.0 | 2.x for Classic sites, 3.x for the new data model. See below. |
 
 `AgilityImage` wraps `next/image` and is a client component: in the App Router, render it from a `"use client"` file. `AgilityPic`, `ContentZone` and `renderHTML` work in server components.
 
