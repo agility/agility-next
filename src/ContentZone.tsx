@@ -27,6 +27,14 @@ export const ContentZone: FC<ContentZoneProps> = ({
 			{modules.map((m) => {
 				let contentItemOrReference = m.item as any
 
+				//an entry can come back without its item (e.g. briefly after its component is unpublished): skip it
+				if (!contentItemOrReference) {
+					if (isDevelopmentMode) {
+						console.warn(`Agility CMS => WARNING: Skipped '${m.module}' in zone '${name}' because it has no content item.`)
+					}
+					return null
+				}
+
 				const moduleName = m.module ?? contentItemOrReference.properties?.definitionName
 
 				let AgilityModule = null

@@ -9,6 +9,13 @@ if the tagged version has no section here.
 
 ## [Unreleased]
 
+### Fixed
+- `ContentZone` skips a zone entry that has no item (`item` is `null` or missing) and renders the rest of the
+  zone. Before, one such entry threw and took down the whole page. The Fetch API can return one briefly after a
+  component is unpublished. In development, a console warning names the zone and the component.
+  `getAgilityPageProps` no longer calls `getCustomInitialProps` for these entries. Entries with an item are
+  unchanged.
+
 ## [16.4.0-beta.1] - 2026-12-22
 
 ### Changed

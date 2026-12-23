@@ -326,7 +326,8 @@ const getAgilityPageProps = async ({
 					//find the react component to use for the module
 					const moduleComponent = getModule ? getModule(moduleItem.module) : null
 
-					if (moduleComponent && moduleComponent.getCustomInitialProps) {
+					//an entry with no item is skipped by ContentZone, so there's no additional data to get for it
+					if (moduleItem.item && moduleComponent && moduleComponent.getCustomInitialProps) {
 						//resolve any additional data for the modules
 
 						//we have some additional data in the module we'll need, execute that method now, so it can be included in SSG
